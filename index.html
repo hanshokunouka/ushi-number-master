@@ -94,8 +94,36 @@
   <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-30">
     <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-2xl shadow-sm">
-          🐮
+        <!-- 黒毛和牛イラストアイコン -->
+        <div class="w-11 h-11 bg-white rounded-xl flex items-center justify-center shadow-sm p-1 shrink-0">
+          <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="黒毛和牛">
+            <!-- 角（左右） -->
+            <path d="M26 30 C13 24 11 11 19 8 C22 15 26 20 33 23 Z" fill="#e5e7eb" stroke="#4b5563" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M74 30 C87 24 89 11 81 8 C78 15 74 20 67 23 Z" fill="#e5e7eb" stroke="#4b5563" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- 耳（左右・黒い毛並み） -->
+            <ellipse cx="17" cy="39" rx="11" ry="6" transform="rotate(-18 17 39)" fill="#1f2937"/>
+            <ellipse cx="18" cy="39" rx="6" ry="3" transform="rotate(-18 18 39)" fill="#4b5563"/>
+            <ellipse cx="83" cy="39" rx="11" ry="6" transform="rotate(18 83 39)" fill="#1f2937"/>
+            <ellipse cx="82" cy="39" rx="6" ry="3" transform="rotate(18 82 39)" fill="#4b5563"/>
+            <!-- 顔の輪郭（黒毛和牛） -->
+            <path d="M25 32 C25 19 75 19 75 32 L78 57 C78 79 65 89 50 89 C35 89 22 79 22 57 Z" fill="#1f2937"/>
+            <!-- 額の毛並み（ふわっとした黒毛） -->
+            <path d="M35 23 Q42 16 50 22 Q58 16 65 23 Q58 29 50 27 Q42 29 35 23 Z" fill="#111827"/>
+            <!-- 目（左右） -->
+            <circle cx="36" cy="46" r="4.2" fill="#ffffff"/>
+            <circle cx="36.8" cy="46" r="2.3" fill="#111827"/>
+            <circle cx="37.5" cy="45" r="0.9" fill="#ffffff"/>
+            <circle cx="64" cy="46" r="4.2" fill="#ffffff"/>
+            <circle cx="63.2" cy="46" r="2.3" fill="#111827"/>
+            <circle cx="62.5" cy="45" r="0.9" fill="#ffffff"/>
+            <!-- 鼻鏡（和牛らしい濃いグレー〜黒褐色） -->
+            <ellipse cx="50" cy="69" rx="20" ry="14" fill="#374151" stroke="#111827" stroke-width="1.5"/>
+            <!-- 鼻の穴 -->
+            <ellipse cx="42" cy="67" rx="3.2" ry="4.5" transform="rotate(-15 42 67)" fill="#111827"/>
+            <ellipse cx="58" cy="67" rx="3.2" ry="4.5" transform="rotate(15 58 67)" fill="#111827"/>
+            <!-- 和牛の鼻輪（鼻カン） -->
+            <path d="M44 73 A 7 7 0 1 0 56 73" fill="none" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
         </div>
         <div>
           <div class="flex items-baseline gap-2">
@@ -168,7 +196,7 @@
 
         <div class="flex items-center gap-2">
           <span id="study-counter" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-            1 / 10
+            0 / 0
           </span>
           <button onclick="shuffleDeck()" class="text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1.5 rounded-lg border border-amber-300 flex items-center gap-1 transition active:scale-95">
             <span>🔀</span> シャッフル
@@ -178,12 +206,17 @@
 
       <!-- 対象牛が0頭の場合のメッセージ -->
       <div id="empty-deck-notice" class="hidden bg-white rounded-2xl p-8 text-center shadow-sm border border-gray-200 space-y-3">
-        <div class="text-4xl">🎉</div>
+        <div class="text-4xl">🐮</div>
         <h3 class="text-lg font-extrabold text-gray-800">該当する牛がいません！</h3>
         <p class="text-sm text-gray-500">フィルター条件を変更するか、「牛リスト管理」から新しい牛を追加してください。</p>
-        <button onclick="document.getElementById('filter-status').value='all'; applyFilterAndReset();" class="bg-emerald-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow hover:bg-emerald-700 transition">
-          すべての牛を表示する
-        </button>
+        <div class="flex flex-wrap justify-center gap-2 pt-1">
+          <button onclick="switchMainTab('manage')" class="bg-emerald-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow hover:bg-emerald-700 transition">
+            ➕ 牛を登録する
+          </button>
+          <button onclick="document.getElementById('filter-status').value='all'; applyFilterAndReset();" class="bg-gray-100 text-gray-700 text-sm font-bold px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-200 transition">
+            すべて表示にする
+          </button>
+        </div>
       </div>
 
       <!-- -------------------- モードA: 単語帳（フラッシュカード） -------------------- -->
@@ -389,7 +422,7 @@
 
           <div>
             <label class="block text-xs font-bold text-gray-600 mb-1">特徴メモ（任意）</label>
-            <input type="text" id="input-cow-memo" placeholder="例: おでこの星マーク、母牛ゆりこ" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <input type="text" id="input-cow-memo" placeholder="例: 角の形がきれい、母牛ゆりこ" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
           </div>
 
           <button type="submit" id="save-cow-btn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition active:scale-99">
@@ -408,7 +441,7 @@
           <p class="text-xs text-gray-500 leading-relaxed">
             Excelやメモ帳から「名前」と「4桁番号」を1行に1頭ずつ貼り付けて一括登録できます。（スペース、カンマ、タブ区切り対応）
           </p>
-          <textarea id="bulk-input-text" rows="4" placeholder="ももこ 2345&#10;さくら, 8901&#10;ゆり 4412 白斑あり" class="w-full p-3 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          <textarea id="bulk-input-text" rows="4" placeholder="ももこ 2345&#10;さくら, 8901&#10;ゆり 4412 角の形がきれい" class="w-full p-3 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
           <button onclick="importBulkText()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-sm transition">
             まとめて登録する
           </button>
@@ -429,7 +462,7 @@
         </div>
       </div>
 
-      <!-- CSVバックアップ・復元＆リセット -->
+      <!-- CSVバックアップ・復元＆全消去 -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-200 space-y-3">
         <h3 class="text-sm font-extrabold text-gray-700">💾 データのバックアップ・引継ぎ</h3>
         <p class="text-xs text-gray-500">
@@ -445,8 +478,8 @@
           </label>
         </div>
         <div class="pt-2 border-t border-gray-100 text-right">
-          <button onclick="resetToSampleData()" class="text-[11px] text-rose-500 hover:text-rose-700 underline">
-            サンプルデータ10頭に初期化する
+          <button onclick="clearAllCows()" class="text-[11px] text-rose-500 hover:text-rose-700 underline">
+            登録データをすべて空にする（0頭に戻す）
           </button>
         </div>
       </div>
@@ -462,19 +495,6 @@
   <script>
     // ==================== データ定義・初期化 ====================
     const STORAGE_KEY = 'ushi_ban_data_v1';
-
-    const SAMPLE_COWS = [
-      { id: 'c1', name: 'はなこ', number: '1024', memo: 'おでこにハート型の白斑', status: 'learning' },
-      { id: 'c2', name: 'ももこ', number: '3891', memo: '人懐っこくて一番に寄ってくる', status: 'mastered' },
-      { id: 'c3', name: 'さくら', number: '5412', memo: '鼻鏡がピンク色', status: 'unlearned' },
-      { id: 'c4', name: 'ゆり', number: '7703', memo: '母牛: はなこ', status: 'unlearned' },
-      { id: 'c5', name: 'あかね', number: '2198', memo: '耳が少し大きめ', status: 'learning' },
-      { id: 'c6', name: 'ひまわり', number: '6540', memo: '左後ろ足が白い', status: 'unlearned' },
-      { id: 'c7', name: 'うめ', number: '8327', memo: '小柄だけど食欲旺盛', status: 'mastered' },
-      { id: 'c8', name: 'かえで', number: '4915', memo: 'まつげが長い', status: 'unlearned' },
-      { id: 'c9', name: 'つばき', number: '9086', memo: '落ち着いた性格', status: 'unlearned' },
-      { id: 'c10', name: 'すみれ', number: '1472', memo: '先月導入されたばかり', status: 'unlearned' }
-    ];
 
     let cows = [];
     let deck = [];
@@ -515,11 +535,10 @@
         try {
           cows = JSON.parse(saved);
         } catch (e) {
-          cows = [...SAMPLE_COWS];
+          cows = [];
         }
       } else {
-        cows = [...SAMPLE_COWS];
-        saveData();
+        cows = [];
       }
     }
 
@@ -748,11 +767,11 @@
       pool.sort(() => Math.random() - 0.5);
       let choices = [cow, ...pool.slice(0, 3)];
 
-      // 登録頭数が4頭未満の場合のダミー番号補完
+      // 登録頭数が4頭未満の場合のダミー選択肢補完
       while (choices.length < 4) {
         const randNum = String(Math.floor(1000 + Math.random() * 9000));
         if (!choices.some(c => c.number === randNum)) {
-          choices.push({ id: 'dummy_' + randNum, name: 'ダミー牛' + choices.length, number: randNum });
+          choices.push({ id: 'dummy_' + randNum, name: '候補牛' + choices.length, number: randNum });
         }
       }
       choices.sort(() => Math.random() - 0.5);
@@ -811,7 +830,7 @@
 
       setTimeout(() => {
         nextCard();
-      }, isCorrect ? 1000 : 1800);
+      }, 2000);
     }
 
     // ==================== モードC: テンキー番号入力（名前→4桁番号） ====================
@@ -877,7 +896,7 @@
           saveData();
         }
 
-        setTimeout(() => nextCard(), 950);
+        setTimeout(() => nextCard(), 2000);
       } else {
         numpadStreak = 0;
         document.getElementById('numpad-streak').textContent = numpadStreak;
@@ -910,7 +929,7 @@
       fbEl.classList.add('bg-rose-100', 'text-rose-900');
       fbEl.textContent = `💡 正解は「${cow.number}」でした！`;
 
-      setTimeout(() => nextCard(), 1600);
+      setTimeout(() => nextCard(), 2000);
     }
 
     // ==================== モードD: 名前入力テスト（4桁番号→牛の名前） ====================
@@ -974,7 +993,7 @@
           saveData();
         }
 
-        setTimeout(() => nextCard(), 1100);
+        setTimeout(() => nextCard(), 2000);
       } else {
         nameInputStreak = 0;
         document.getElementById('nameinput-streak').textContent = 0;
@@ -983,7 +1002,7 @@
         fbEl.classList.add('bg-rose-100', 'text-rose-900');
         fbEl.textContent = `❌ 残念… 正解は「${cow.name}」でした`;
 
-        setTimeout(() => nextCard(), 1800);
+        setTimeout(() => nextCard(), 2000);
       }
     }
 
@@ -1003,7 +1022,7 @@
       fbEl.classList.add('bg-rose-100', 'text-rose-900');
       fbEl.textContent = `💡 ${cow.number}番の牛は「${cow.name}」です！`;
 
-      setTimeout(() => nextCard(), 1700);
+      setTimeout(() => nextCard(), 2000);
     }
 
     // ==================== 2. 牛リスト管理（追加・編集・削除・一括・CSV） ====================
@@ -1018,6 +1037,11 @@
       );
 
       document.getElementById('manage-list-count').textContent = cows.length;
+
+      if (cows.length === 0) {
+        container.innerHTML = `<div class="py-8 text-center text-xs text-gray-400">まだ牛が登録されていません。上のフォームから追加してください。</div>`;
+        return;
+      }
 
       if (filtered.length === 0) {
         container.innerHTML = `<div class="py-8 text-center text-xs text-gray-400">該当する牛が見つかりません</div>`;
@@ -1084,7 +1108,7 @@
           memo,
           status: 'unlearned'
         });
-        showToast(`🐮 「${name}（${number}）」を追加しました`);
+        showToast(`🐄 「${name}（${number}）」を追加しました`);
       }
 
       saveData();
@@ -1241,12 +1265,12 @@
       reader.readAsText(file, 'UTF-8');
     }
 
-    function resetToSampleData() {
-      if (!confirm('現在のデータを消去して、最初のサンプル10頭に戻しますか？')) return;
-      cows = JSON.parse(JSON.stringify(SAMPLE_COWS));
+    function clearAllCows() {
+      if (!confirm('登録されている牛のデータをすべて削除して0頭に戻しますか？')) return;
+      cows = [];
       saveData();
       renderManageList();
-      showToast('🔄 サンプルデータに初期化しました');
+      showToast('🗑️ すべてのデータを削除しました（0頭）');
     }
 
     function escapeHtml(str) {
