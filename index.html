@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="うしバン！">
+  <title>うしバン！ | 牛の名前＆4桁耳標番号 暗記アプリ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Roboto+Mono:wght@600;700&display=swap');
+
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #f3f7f4;
+      color: #1f2937;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+    }
+
+    .font-mono-num {
+      font-family: 'Roboto Mono', monospace;
+      letter-spacing: 0.08em;
+    }
+
+    /* フラッシュカード反転アニメーション */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* 耳標タグ風デザイン */
+    .ear-tag {
+      background: linear-gradient(145deg, #facc15 0%, #eab308 100%);
+      border: 3px solid #ca8a04;
+      box-shadow: 0 6px 0 #a16207, 0 10px 18px rgba(0,0,0,0.12);
+      position: relative;
+    }
+    .ear-tag::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 16px;
+      background-color: #f3f7f4;
+      border: 3px solid #ca8a04;
+      border-radius: 50%;
+      box-shadow: inset 0 2px 3px rgba(0,0,0,0.2);
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-2xl shadow-sm">
+          🐮
+        </div>
+        <div>
+          <div class="flex items-baseline gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight leading-none">うしバン！</h1>
+            <span class="text-xs font-bold text-emerald-200 tracking-wider">Ushi-Ban!</span>
+          </div>
+          <p class="text-[11px] text-emerald-100 mt-0.5">牛の名前＆4桁耳標番号 暗記アプリ</p>
+        </div>
+      </div>
+
+      <!-- 習得率バッジ -->
+      <div class="bg-emerald-800/80 px-3 py-1.5 rounded-xl border border-emerald-600 text-right">
+        <div class="text-[10px] text-emerald-200 font-bold">完璧マスター</div>
+        <div class="text-sm font-extrabold leading-tight">
+          <span id="header-mastered-count">0</span> / <span id="header-total-count">0</span> 頭
+        </div>
+      </div>
+    </div>
+
+    <!-- メインナビゲーション（学習 vs リスト管理） -->
+    <div class="bg-emerald-800/60 border-t border-emerald-600/50">
+      <div class="max-w-2xl mx-auto px-4 flex">
+        <button id="nav-study" onclick="switchMainTab('study')" class="flex-1 py-2.5 text-sm font-bold border-b-4 border-amber-400 text-white flex items-center justify-center gap-1.5 transition">
+          <span>🎓</span> 暗記・テスト
+        </button>
+        <button id="nav-manage" onclick="switchMainTab('manage')" class="flex-1 py-2.5 text-sm font-bold border-b-4 border-transparent text-emerald-200 hover:text-white flex items-center justify-center gap-1.5 transition">
+          <span>📋</span> 牛リスト管理
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5 pb-12">
+
+    <!-- ==================== 1. 暗記・テスト画面 ==================== -->
+    <section id="view-study" class="space-y-4">
+
+      <!-- 学習モード選択バー -->
+      <div class="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-gray-200">
+        <button onclick="setStudyMode('flashcard')" id="mode-btn-flashcard" class="mode-btn py-2 px-1 rounded-xl text-xs font-extrabold transition flex flex-col items-center gap-0.5 bg-emerald-600 text-white shadow-sm">
+          <span class="text-base">🗂️</span>
+          <span>単語帳</span>
+        </button>
+        <button onclick="setStudyMode('quiz')" id="mode-btn-quiz" class="mode-btn py-2 px-1 rounded-xl text-xs font-extrabold transition flex flex-col items-center gap-0.5 text-gray-600 hover:bg-gray-100">
+          <span class="text-base">🎯</span>
+          <span>4択クイズ</span>
+        </button>
+        <button onclick="setStudyMode('numpad')" id="mode-btn-numpad" class="mode-btn py-2 px-1 rounded-xl text-xs font-extrabold transition flex flex-col items-center gap-0.5 text-gray-600 hover:bg-gray-100">
+          <span class="text-base">🔢</span>
+          <span>番号入力</span>
+        </button>
+        <button onclick="setStudyMode('nameinput')" id="mode-btn-nameinput" class="mode-btn py-2 px-1 rounded-xl text-xs font-extrabold transition flex flex-col items-center gap-0.5 text-gray-600 hover:bg-gray-100">
+          <span class="text-base">✍️</span>
+          <span>名前入力</span>
+        </button>
+      </div>
+
+      <!-- フィルター＆シャッフル操作バー -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl shadow-sm border border-gray-200">
+        <div class="flex items-center gap-2">
+          <label for="filter-status" class="text-xs font-bold text-gray-500">対象:</label>
+          <select id="filter-status" onchange="applyFilterAndReset()" class="text-xs font-bold bg-gray-100 border border-gray-200 rounded-lg px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="all">すべて表示</option>
+            <option value="unmastered">完璧以外（苦手特訓）</option>
+            <option value="unlearned">未学習のみ</option>
+            <option value="learning">学習中のみ</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="study-counter" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+            1 / 10
+          </span>
+          <button onclick="shuffleDeck()" class="text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1.5 rounded-lg border border-amber-300 flex items-center gap-1 transition active:scale-95">
+            <span>🔀</span> シャッフル
+          </button>
+        </div>
+      </div>
+
+      <!-- 対象牛が0頭の場合のメッセージ -->
+      <div id="empty-deck-notice" class="hidden bg-white rounded-2xl p-8 text-center shadow-sm border border-gray-200 space-y-3">
+        <div class="text-4xl">🎉</div>
+        <h3 class="text-lg font-extrabold text-gray-800">該当する牛がいません！</h3>
+        <p class="text-sm text-gray-500">フィルター条件を変更するか、「牛リスト管理」から新しい牛を追加してください。</p>
+        <button onclick="document.getElementById('filter-status').value='all'; applyFilterAndReset();" class="bg-emerald-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow hover:bg-emerald-700 transition">
+          すべての牛を表示する
+        </button>
+      </div>
+
+      <!-- -------------------- モードA: 単語帳（フラッシュカード） -------------------- -->
+      <div id="panel-flashcard" class="study-panel space-y-4">
+        <div class="flex justify-center">
+          <button onclick="toggleFlashcardDirection()" class="text-xs font-bold bg-white hover:bg-gray-50 text-gray-700 px-3.5 py-1.5 rounded-full shadow-sm border border-gray-200 flex items-center gap-1.5 transition">
+            <span>🔄</span>
+            出題方向: <strong id="fc-direction-label" class="text-emerald-700">牛の名前 → 4桁番号</strong>
+          </button>
+        </div>
+
+        <!-- カード本体 -->
+        <div class="perspective-1000 cursor-pointer" onclick="flipFlashcard()">
+          <div id="fc-card-inner" class="transform-style-3d relative w-full h-72">
+            <!-- 表面 -->
+            <div class="backface-hidden absolute inset-0 bg-white rounded-3xl shadow-md border-2 border-emerald-100 p-6 flex flex-col items-center justify-between">
+              <div class="w-full flex justify-between items-center">
+                <span id="fc-front-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">未学習</span>
+                <span class="text-xs font-bold text-gray-400">タップで裏返す 👆</span>
+              </div>
+              <div id="fc-front-content" class="text-center my-auto">
+                <!-- JSで描画 -->
+              </div>
+              <div id="fc-front-memo" class="text-xs text-gray-400 font-medium h-4"></div>
+            </div>
+
+            <!-- 裏面 -->
+            <div class="backface-hidden rotate-y-180 absolute inset-0 bg-emerald-50 rounded-3xl shadow-md border-2 border-emerald-300 p-6 flex flex-col items-center justify-between">
+              <div class="w-full flex justify-between items-center">
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-200 text-emerald-900">答え</span>
+                <span class="text-xs font-bold text-emerald-600">タップで表に戻す 👆</span>
+              </div>
+              <div id="fc-back-content" class="text-center my-auto">
+                <!-- JSで描画 -->
+              </div>
+              <div id="fc-back-memo" class="text-xs text-emerald-700 font-bold h-4"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 習得度ボタン＆前後移動 -->
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button onclick="markAndNext('unlearned')" class="py-3 px-2 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold text-xs border border-rose-200 transition active:scale-95">
+            💦 まだ不安<br><span class="text-[10px] font-normal">(未学習)</span>
+          </button>
+          <button onclick="markAndNext('learning')" class="py-3 px-2 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-xs border border-amber-300 transition active:scale-95">
+            🤔 もう少し<br><span class="text-[10px] font-normal">(学習中)</span>
+          </button>
+          <button onclick="markAndNext('mastered')" class="py-3 px-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition active:scale-95">
+            ✨ 覚えた！<br><span class="text-[10px] font-normal text-emerald-100">(完璧)</span>
+          </button>
+        </div>
+
+        <div class="flex justify-between items-center pt-1">
+          <button onclick="prevCard()" class="px-4 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50 transition">
+            ← 前の牛
+          </button>
+          <button onclick="nextCard()" class="px-4 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50 transition">
+            次の牛 →
+          </button>
+        </div>
+      </div>
+
+      <!-- -------------------- モードB: 4択クイズ -------------------- -->
+      <div id="panel-quiz" class="study-panel hidden space-y-4">
+        <div class="flex items-center justify-between bg-white px-4 py-2.5 rounded-2xl border border-gray-200 shadow-sm">
+          <button onclick="toggleQuizDirection()" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-100 transition">
+            🔄 <span id="quiz-direction-label">名前 → 4桁番号</span>
+          </button>
+          <div class="flex items-center gap-3 text-xs font-extrabold">
+            <span class="text-amber-600">🔥 連続: <span id="quiz-streak">0</span></span>
+            <span class="text-gray-600">正解率: <span id="quiz-accuracy">-</span></span>
+          </div>
+        </div>
+
+        <!-- 問題エリア -->
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-200 text-center space-y-2">
+          <div class="text-xs font-bold text-gray-400" id="quiz-prompt-sub">この牛の4桁番号は？</div>
+          <div id="quiz-question" class="py-2 flex justify-center items-center min-h-[96px]">
+            <!-- JS描画 -->
+          </div>
+          <div id="quiz-memo-hint" class="text-xs text-gray-400 h-4"></div>
+        </div>
+
+        <!-- 4択ボタン -->
+        <div id="quiz-options" class="grid grid-cols-2 gap-2.5">
+          <!-- JS描画 -->
+        </div>
+
+        <!-- 結果フィードバック -->
+        <div id="quiz-feedback" class="hidden rounded-2xl p-4 text-center font-extrabold text-sm"></div>
+      </div>
+
+      <!-- -------------------- モードC: テンキー番号入力（名前→4桁番号） -------------------- -->
+      <div id="panel-numpad" class="study-panel hidden space-y-3">
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-200 text-center space-y-3">
+          <div class="flex justify-between items-center text-xs font-bold text-gray-400">
+            <span>名前を見て4桁番号を入力</span>
+            <span class="text-amber-600 font-extrabold">🔥 連続: <span id="numpad-streak">0</span></span>
+          </div>
+
+          <div>
+            <div id="numpad-cow-name" class="text-3xl font-extrabold text-gray-800 tracking-wide">はなこ</div>
+            <div id="numpad-cow-memo" class="text-xs text-gray-400 mt-1 h-4"></div>
+          </div>
+
+          <!-- 4桁入力スロット -->
+          <div id="numpad-display-box" class="flex justify-center gap-2.5 py-2">
+            <div class="num-slot w-12 h-14 rounded-xl border-2 border-gray-300 bg-gray-50 flex items-center justify-center text-2xl font-mono-num font-bold text-gray-800"></div>
+            <div class="num-slot w-12 h-14 rounded-xl border-2 border-gray-300 bg-gray-50 flex items-center justify-center text-2xl font-mono-num font-bold text-gray-800"></div>
+            <div class="num-slot w-12 h-14 rounded-xl border-2 border-gray-300 bg-gray-50 flex items-center justify-center text-2xl font-mono-num font-bold text-gray-800"></div>
+            <div class="num-slot w-12 h-14 rounded-xl border-2 border-gray-300 bg-gray-50 flex items-center justify-center text-2xl font-mono-num font-bold text-gray-800"></div>
+          </div>
+
+          <div id="numpad-feedback" class="hidden rounded-xl py-2.5 px-3 text-sm font-extrabold"></div>
+        </div>
+
+        <!-- スマホ押しやすいテンキー -->
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="pressNumpad('1')" class="bg-white hover:bg-gray-50 active:bg-emerald-50 border border-gray-200 rounded-2xl py-3.5 text-2xl font-mono-num font-bold text-gray-800 shadow-sm transition active:scale-95">1</button>
+          <button onclick="pressNumpad('2')" class="bg-white hover:bg-gray-50 active:bg-emerald-50 border border-gray-200 rounded-2xl py-3.5 text-2xl font-mono-num font-bold text-gray-800 shadow-sm transition active:scale-95">2</button>
+          <button onclick="pressNumpad('3')" class="bg-white hover:bg-gray-50 active:bg-emerald-50 border border-gray-200 rounded-2xl py-3.5 text-2xl font-mono-num font-bold text-gray-800 shadow-sm transition active:scale-95">3</button>
+          <button onclick="pressNumpad('4')" class="bg-white hover:bg-gray-50 active:bg-emerald-50 border border-gray-200 rounded-2xl py-3.5 text-2xl font-mono-num font-bold text-gray-800 shadow-sm transition active:scale-95">4</button>
+          <button onclick="pressNumpad('5')" class="bg-white hover:bg-gray-50 active:bg-emerald-50 border border-gray-200 rounded-2xl py-3.5 text-2xl font-mono-num font-bold text-gray-800 shadow-sm transition active:scale-95">5</button>
+          <button onclick="pressNumpad('6')" class="bg-white hover:bg-gray-50 active:bg-emerald-50 border border-gray-200 rounded-2xl py-3.5 text-2xl font-mono-num font-bold text-gray-800 shadow-sm transition active:scale-95">6</button>
+          <button onclick="pressNumpad('7')" class="bg-white hover:bg-gray-50 active:bg-emerald-50 border border-gray-200 rounded-2xl py-3.5 text-2xl font-mono-num font-bold text-gray-800 shadow-sm transition active:scale-95">7</button>
+          <button onclick="pressNumpad('8')" class="bg-white hover:bg-gray-50 active:bg-emerald-50 border border-gray-200 rounded-2xl py-3.5 text-2xl font-mono-num font-bold text-gray-800 shadow-sm transition active:scale-95">8</button>
+          <button onclick="pressNumpad('9')" class="bg-white hover:bg-gray-50 active:bg-emerald-50 border border-gray-200 rounded-2xl py-3.5 text-2xl font-mono-num font-bold text-gray-800 shadow-sm transition active:scale-95">9</button>
+          <button onclick="skipNumpad()" class="bg-gray-200 hover:bg-gray-300 rounded-2xl py-3.5 text-xs font-extrabold text-gray-700 shadow-sm transition active:scale-95">パス/答え</button>
+          <button onclick="pressNumpad('0')" class="bg-white hover:bg-gray-50 active:bg-emerald-50 border border-gray-200 rounded-2xl py-3.5 text-2xl font-mono-num font-bold text-gray-800 shadow-sm transition active:scale-95">0</button>
+          <button onclick="backspaceNumpad()" class="bg-rose-100 hover:bg-rose-200 border border-rose-200 rounded-2xl py-3.5 text-lg font-extrabold text-rose-700 shadow-sm transition active:scale-95">⌫ 消す</button>
+        </div>
+      </div>
+
+      <!-- -------------------- モードD: 名前入力テスト（4桁番号→牛の名前） -------------------- -->
+      <div id="panel-nameinput" class="study-panel hidden space-y-4">
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-200 text-center space-y-4">
+          <div class="flex justify-between items-center text-xs font-bold text-gray-400">
+            <span>耳標番号を見て牛の名前を入力</span>
+            <span class="text-amber-600 font-extrabold">🔥 連続: <span id="nameinput-streak">0</span></span>
+          </div>
+
+          <!-- 耳標タグ風4桁番号表示 -->
+          <div class="flex justify-center py-2">
+            <div class="ear-tag px-8 pt-7 pb-4 rounded-2xl inline-block">
+              <div id="nameinput-tag-num" class="text-4xl font-mono-num font-bold text-gray-900 tracking-widest">1234</div>
+            </div>
+          </div>
+
+          <div id="nameinput-memo-hint" class="text-xs text-gray-400 h-4"></div>
+
+          <!-- 名前入力フォーム -->
+          <form onsubmit="submitNameInput(event)" class="space-y-3 pt-1">
+            <input
+              type="text"
+              id="nameinput-field"
+              placeholder="牛の名前を入力（ひらがな・カタカナOK）"
+              autocomplete="off"
+              class="w-full text-center text-xl font-extrabold px-4 py-3.5 rounded-2xl border-2 border-gray-300 focus:border-emerald-500 focus:outline-none bg-gray-50 focus:bg-white transition"
+            >
+            <div class="flex gap-2">
+              <button type="button" onclick="skipNameInput()" class="w-1/3 py-3.5 rounded-2xl bg-gray-200 hover:bg-gray-300 text-gray-700 font-extrabold text-sm transition active:scale-95">
+                パス / 答え
+              </button>
+              <button type="submit" id="nameinput-submit-btn" class="w-2/3 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-sm transition active:scale-95">
+                回答する
+              </button>
+            </div>
+          </form>
+
+          <div id="nameinput-feedback" class="hidden rounded-2xl p-3.5 text-sm font-extrabold"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== 2. 牛リスト管理画面 ==================== -->
+    <section id="view-manage" class="hidden space-y-5">
+
+      <!-- 1頭追加・編集フォーム -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 id="form-title" class="text-base font-extrabold text-gray-800 flex items-center gap-1.5">
+            <span>➕</span> 新しい牛を登録
+          </h2>
+          <button id="cancel-edit-btn" onclick="resetCowForm()" class="hidden text-xs font-bold text-gray-500 hover:text-gray-700 underline">
+            編集をキャンセル
+          </button>
+        </div>
+
+        <form onsubmit="saveCowForm(event)" class="space-y-3">
+          <input type="hidden" id="edit-cow-id">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label class="block text-xs font-bold text-gray-600 mb-1">牛の名前 <span class="text-rose-500">*</span></label>
+              <input type="text" id="input-cow-name" required placeholder="例: はなこ" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-600 mb-1">4桁番号 <span class="text-rose-500">*</span></label>
+              <input type="text" id="input-cow-num" required maxlength="4" pattern="\d{4}" inputmode="numeric" placeholder="例: 1234" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-mono-num font-bold text-center focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">特徴メモ（任意）</label>
+            <input type="text" id="input-cow-memo" placeholder="例: おでこの星マーク、母牛ゆりこ" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <button type="submit" id="save-cow-btn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition active:scale-99">
+            リストに追加する
+          </button>
+        </form>
+      </div>
+
+      <!-- 一括登録（コピペ用）アコーディオン -->
+      <details class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <summary class="px-5 py-3.5 text-sm font-extrabold text-gray-700 cursor-pointer hover:bg-gray-50 flex items-center justify-between">
+          <span>📋 テキストからまとめて一括追加</span>
+          <span class="text-xs text-emerald-600 font-bold">開く ▼</span>
+        </summary>
+        <div class="px-5 pb-5 pt-2 border-t border-gray-100 space-y-3">
+          <p class="text-xs text-gray-500 leading-relaxed">
+            Excelやメモ帳から「名前」と「4桁番号」を1行に1頭ずつ貼り付けて一括登録できます。（スペース、カンマ、タブ区切り対応）
+          </p>
+          <textarea id="bulk-input-text" rows="4" placeholder="ももこ 2345&#10;さくら, 8901&#10;ゆり 4412 白斑あり" class="w-full p-3 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          <button onclick="importBulkText()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-sm transition">
+            まとめて登録する
+          </button>
+        </div>
+      </details>
+
+      <!-- 登録済み牛リスト一覧 -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-gray-800">
+            登録済みの牛（<span id="manage-list-count">0</span>頭）
+          </h2>
+          <input type="text" id="manage-search" oninput="renderManageList()" placeholder="🔍 名前・番号で検索..." class="px-3 py-1.5 rounded-xl border border-gray-200 text-xs bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <div id="manage-cow-list" class="divide-y divide-gray-100 max-h-[420px] overflow-y-auto pr-1">
+          <!-- JSで描画 -->
+        </div>
+      </div>
+
+      <!-- CSVバックアップ・復元＆リセット -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-200 space-y-3">
+        <h3 class="text-sm font-extrabold text-gray-700">💾 データのバックアップ・引継ぎ</h3>
+        <p class="text-xs text-gray-500">
+          スマホの機種変更や別端末への共有にはCSVファイルでの保存・読み込みが便利です。
+        </p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="exportCSV()" class="py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs border border-gray-300 flex items-center justify-center gap-1.5 transition">
+            <span>⬇️</span> CSV保存 (書き出し)
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs border border-gray-300 flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <span>⬆️</span> CSV読込 (復元)
+            <input type="file" accept=".csv" onchange="importCSV(event)" class="hidden">
+          </label>
+        </div>
+        <div class="pt-2 border-t border-gray-100 text-right">
+          <button onclick="resetToSampleData()" class="text-[11px] text-rose-500 hover:text-rose-700 underline">
+            サンプルデータ10頭に初期化する
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-gray-900/90 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    保存しました
+  </div>
+
+  <script>
+    // ==================== データ定義・初期化 ====================
+    const STORAGE_KEY = 'ushi_ban_data_v1';
+
+    const SAMPLE_COWS = [
+      { id: 'c1', name: 'はなこ', number: '1024', memo: 'おでこにハート型の白斑', status: 'learning' },
+      { id: 'c2', name: 'ももこ', number: '3891', memo: '人懐っこくて一番に寄ってくる', status: 'mastered' },
+      { id: 'c3', name: 'さくら', number: '5412', memo: '鼻鏡がピンク色', status: 'unlearned' },
+      { id: 'c4', name: 'ゆり', number: '7703', memo: '母牛: はなこ', status: 'unlearned' },
+      { id: 'c5', name: 'あかね', number: '2198', memo: '耳が少し大きめ', status: 'learning' },
+      { id: 'c6', name: 'ひまわり', number: '6540', memo: '左後ろ足が白い', status: 'unlearned' },
+      { id: 'c7', name: 'うめ', number: '8327', memo: '小柄だけど食欲旺盛', status: 'mastered' },
+      { id: 'c8', name: 'かえで', number: '4915', memo: 'まつげが長い', status: 'unlearned' },
+      { id: 'c9', name: 'つばき', number: '9086', memo: '落ち着いた性格', status: 'unlearned' },
+      { id: 'c10', name: 'すみれ', number: '1472', memo: '先月導入されたばかり', status: 'unlearned' }
+    ];
+
+    let cows = [];
+    let deck = [];
+    let currentIndex = 0;
+    let currentMode = 'flashcard'; // 'flashcard' | 'quiz' | 'numpad' | 'nameinput'
+
+    // 単語帳状態
+    let fcDirection = 'nameToNum'; // 'nameToNum' | 'numToName'
+    let isFlipped = false;
+
+    // 4択クイズ状態
+    let quizDirection = 'nameToNum';
+    let quizStreak = 0;
+    let quizTotal = 0;
+    let quizCorrect = 0;
+    let quizAnswered = false;
+
+    // テンキー入力状態
+    let numpadInput = '';
+    let numpadStreak = 0;
+    let numpadLocked = false;
+
+    // 名前入力状態
+    let nameInputStreak = 0;
+    let nameInputLocked = false;
+
+    // 起動処理
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      applyFilterAndReset();
+      renderManageList();
+      updateHeaderStats();
+    });
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          cows = JSON.parse(saved);
+        } catch (e) {
+          cows = [...SAMPLE_COWS];
+        }
+      } else {
+        cows = [...SAMPLE_COWS];
+        saveData();
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cows));
+      updateHeaderStats();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      setTimeout(() => el.classList.add('opacity-0'), 2200);
+    }
+
+    function updateHeaderStats() {
+      const total = cows.length;
+      const mastered = cows.filter(c => c.status === 'mastered').length;
+      document.getElementById('header-total-count').textContent = total;
+      document.getElementById('header-mastered-count').textContent = mastered;
+    }
+
+    // ==================== ナビゲーション・モード切替 ====================
+    function switchMainTab(tab) {
+      const studyView = document.getElementById('view-study');
+      const manageView = document.getElementById('view-manage');
+      const navStudy = document.getElementById('nav-study');
+      const navManage = document.getElementById('nav-manage');
+
+      if (tab === 'study') {
+        studyView.classList.remove('hidden');
+        manageView.classList.add('hidden');
+        navStudy.classList.add('border-amber-400', 'text-white');
+        navStudy.classList.remove('border-transparent', 'text-emerald-200');
+        navManage.classList.remove('border-amber-400', 'text-white');
+        navManage.classList.add('border-transparent', 'text-emerald-200');
+        applyFilterAndReset();
+      } else {
+        studyView.classList.add('hidden');
+        manageView.classList.remove('hidden');
+        navManage.classList.add('border-amber-400', 'text-white');
+        navManage.classList.remove('border-transparent', 'text-emerald-200');
+        navStudy.classList.remove('border-amber-400', 'text-white');
+        navStudy.classList.add('border-transparent', 'text-emerald-200');
+        renderManageList();
+      }
+    }
+
+    function setStudyMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
+        btn.classList.add('text-gray-600', 'hover:bg-gray-100');
+      });
+      const activeBtn = document.getElementById(`mode-btn-${mode}`);
+      activeBtn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
+      activeBtn.classList.remove('text-gray-600', 'hover:bg-gray-100');
+
+      renderCurrentStudyView();
+    }
+
+    // ==================== デッキ管理（フィルター＆シャッフル） ====================
+    function applyFilterAndReset() {
+      const filter = document.getElementById('filter-status').value;
+      if (filter === 'all') {
+        deck = [...cows];
+      } else if (filter === 'unmastered') {
+        deck = cows.filter(c => c.status !== 'mastered');
+      } else {
+        deck = cows.filter(c => c.status === filter);
+      }
+      currentIndex = 0;
+      renderCurrentStudyView();
+    }
+
+    function shuffleDeck() {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      currentIndex = 0;
+      renderCurrentStudyView();
+      showToast('🔀 順番をシャッフルしました');
+    }
+
+    function renderCurrentStudyView() {
+      const emptyNotice = document.getElementById('empty-deck-notice');
+      const panels = document.querySelectorAll('.study-panel');
+      const counter = document.getElementById('study-counter');
+
+      if (deck.length === 0) {
+        counter.textContent = '0 / 0';
+        emptyNotice.classList.remove('hidden');
+        panels.forEach(p => p.classList.add('hidden'));
+        return;
+      }
+
+      emptyNotice.classList.add('hidden');
+      if (currentIndex >= deck.length) currentIndex = 0;
+      counter.textContent = `${currentIndex + 1} / ${deck.length}`;
+
+      panels.forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${currentMode}`).classList.remove('hidden');
+
+      if (currentMode === 'flashcard') renderFlashcard();
+      if (currentMode === 'quiz') renderQuiz();
+      if (currentMode === 'numpad') renderNumpad();
+      if (currentMode === 'nameinput') renderNameInput();
+    }
+
+    // ==================== モードA: 単語帳 ====================
+    function toggleFlashcardDirection() {
+      fcDirection = fcDirection === 'nameToNum' ? 'numToName' : 'nameToNum';
+      document.getElementById('fc-direction-label').textContent =
+        fcDirection === 'nameToNum' ? '牛の名前 → 4桁番号' : '4桁番号 → 牛の名前';
+      renderFlashcard();
+    }
+
+    function flipFlashcard() {
+      isFlipped = !isFlipped;
+      const inner = document.getElementById('fc-card-inner');
+      if (isFlipped) {
+        inner.classList.add('rotate-y-180');
+      } else {
+        inner.classList.remove('rotate-y-180');
+      }
+    }
+
+    function getStatusBadgeInfo(status) {
+      if (status === 'mastered') return { label: '✨ 完璧', cls: 'bg-emerald-100 text-emerald-800' };
+      if (status === 'learning') return { label: '🤔 学習中', cls: 'bg-amber-100 text-amber-800' };
+      return { label: '🌱 未学習', cls: 'bg-gray-100 text-gray-600' };
+    }
+
+    function renderFlashcard() {
+      const cow = deck[currentIndex];
+      isFlipped = false;
+      document.getElementById('fc-card-inner').classList.remove('rotate-y-180');
+
+      const badge = getStatusBadgeInfo(cow.status);
+      const badgeEl = document.getElementById('fc-front-badge');
+      badgeEl.textContent = badge.label;
+      badgeEl.className = `text-xs font-extrabold px-2.5 py-1 rounded-full ${badge.cls}`;
+
+      const frontEl = document.getElementById('fc-front-content');
+      const backEl = document.getElementById('fc-back-content');
+
+      if (fcDirection === 'nameToNum') {
+        frontEl.innerHTML = `<div class="text-4xl font-extrabold text-gray-800">${escapeHtml(cow.name)}</div>`;
+        backEl.innerHTML = `
+          <div class="ear-tag px-7 pt-6 pb-3.5 rounded-2xl inline-block">
+            <div class="text-4xl font-mono-num font-bold text-gray-900">${cow.number}</div>
+          </div>
+          <div class="text-sm font-bold text-emerald-800 mt-3">${escapeHtml(cow.name)}</div>
+        `;
+      } else {
+        frontEl.innerHTML = `
+          <div class="ear-tag px-7 pt-6 pb-3.5 rounded-2xl inline-block">
+            <div class="text-4xl font-mono-num font-bold text-gray-900">${cow.number}</div>
+          </div>
+        `;
+        backEl.innerHTML = `
+          <div class="text-4xl font-extrabold text-emerald-950">${escapeHtml(cow.name)}</div>
+          <div class="text-sm font-mono-num font-bold text-emerald-700 mt-2">No. ${cow.number}</div>
+        `;
+      }
+
+      document.getElementById('fc-front-memo').textContent = cow.memo ? `ヒント: ${cow.memo}` : '';
+      document.getElementById('fc-back-memo').textContent = cow.memo || '';
+    }
+
+    function markAndNext(newStatus) {
+      const cow = deck[currentIndex];
+      const target = cows.find(c => c.id === cow.id);
+      if (target) {
+        target.status = newStatus;
+        cow.status = newStatus;
+        saveData();
+      }
+      nextCard();
+    }
+
+    function nextCard() {
+      currentIndex = (currentIndex + 1) % deck.length;
+      renderCurrentStudyView();
+    }
+
+    function prevCard() {
+      currentIndex = (currentIndex - 1 + deck.length) % deck.length;
+      renderCurrentStudyView();
+    }
+
+    // ==================== モードB: 4択クイズ ====================
+    function toggleQuizDirection() {
+      quizDirection = quizDirection === 'nameToNum' ? 'numToName' : 'nameToNum';
+      document.getElementById('quiz-direction-label').textContent =
+        quizDirection === 'nameToNum' ? '名前 → 4桁番号' : '4桁番号 → 名前';
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      quizAnswered = false;
+      const cow = deck[currentIndex];
+      const qEl = document.getElementById('quiz-question');
+      const subEl = document.getElementById('quiz-prompt-sub');
+      const memoEl = document.getElementById('quiz-memo-hint');
+      const fbEl = document.getElementById('quiz-feedback');
+      fbEl.classList.add('hidden');
+
+      memoEl.textContent = cow.memo ? `メモ: ${cow.memo}` : '';
+
+      if (quizDirection === 'nameToNum') {
+        subEl.textContent = 'この牛の4桁番号はどれ？';
+        qEl.innerHTML = `<div class="text-4xl font-extrabold text-gray-800">${escapeHtml(cow.name)}</div>`;
+      } else {
+        subEl.textContent = 'この耳標番号の牛はどれ？';
+        qEl.innerHTML = `
+          <div class="ear-tag px-7 pt-6 pb-3.5 rounded-2xl inline-block">
+            <div class="text-4xl font-mono-num font-bold text-gray-900">${cow.number}</div>
+          </div>
+        `;
+      }
+
+      // 選択肢生成（最大4つ）
+      let pool = cows.filter(c => c.id !== cow.id);
+      pool.sort(() => Math.random() - 0.5);
+      let choices = [cow, ...pool.slice(0, 3)];
+
+      // 登録頭数が4頭未満の場合のダミー番号補完
+      while (choices.length < 4) {
+        const randNum = String(Math.floor(1000 + Math.random() * 9000));
+        if (!choices.some(c => c.number === randNum)) {
+          choices.push({ id: 'dummy_' + randNum, name: 'ダミー牛' + choices.length, number: randNum });
+        }
+      }
+      choices.sort(() => Math.random() - 0.5);
+
+      const optionsContainer = document.getElementById('quiz-options');
+      optionsContainer.innerHTML = '';
+
+      choices.forEach(choice => {
+        const btn = document.createElement('button');
+        const label = quizDirection === 'nameToNum' ? choice.number : escapeHtml(choice.name);
+        const fontClass = quizDirection === 'nameToNum' ? 'font-mono-num text-2xl' : 'text-lg';
+        btn.className = `quiz-opt-btn bg-white hover:bg-emerald-50 border-2 border-gray-200 rounded-2xl py-4 px-3 font-extrabold ${fontClass} text-gray-800 shadow-sm transition active:scale-95`;
+        btn.innerHTML = label;
+        btn.onclick = () => handleQuizAnswer(btn, choice.id === cow.id, cow);
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function handleQuizAnswer(clickedBtn, isCorrect, cow) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      quizTotal++;
+
+      const fbEl = document.getElementById('quiz-feedback');
+      fbEl.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900', 'bg-rose-100', 'text-rose-900');
+
+      document.querySelectorAll('.quiz-opt-btn').forEach(b => {
+        b.disabled = true;
+        b.classList.remove('hover:bg-emerald-50');
+      });
+
+      if (isCorrect) {
+        quizCorrect++;
+        quizStreak++;
+        clickedBtn.classList.remove('bg-white', 'border-gray-200');
+        clickedBtn.classList.add('bg-emerald-500', 'border-emerald-600', 'text-white');
+        fbEl.classList.add('bg-emerald-100', 'text-emerald-900');
+        fbEl.textContent = `⭕ 正解！ ${cow.name}（${cow.number}）`;
+
+        // ステータス自動昇格
+        const target = cows.find(c => c.id === cow.id);
+        if (target && target.status === 'unlearned') {
+          target.status = 'learning';
+          saveData();
+        }
+      } else {
+        quizStreak = 0;
+        clickedBtn.classList.remove('bg-white', 'border-gray-200');
+        clickedBtn.classList.add('bg-rose-500', 'border-rose-600', 'text-white');
+        fbEl.classList.add('bg-rose-100', 'text-rose-900');
+        fbEl.textContent = `❌ 残念… 正解は「${cow.name}：${cow.number}」`;
+      }
+
+      document.getElementById('quiz-streak').textContent = quizStreak;
+      document.getElementById('quiz-accuracy').textContent = Math.round((quizCorrect / quizTotal) * 100) + '%';
+
+      setTimeout(() => {
+        nextCard();
+      }, isCorrect ? 1000 : 1800);
+    }
+
+    // ==================== モードC: テンキー番号入力（名前→4桁番号） ====================
+    function renderNumpad() {
+      numpadInput = '';
+      numpadLocked = false;
+      const cow = deck[currentIndex];
+      document.getElementById('numpad-cow-name').textContent = cow.name;
+      document.getElementById('numpad-cow-memo').textContent = cow.memo ? `ヒント: ${cow.memo}` : '';
+      document.getElementById('numpad-feedback').classList.add('hidden');
+      updateNumpadSlots();
+    }
+
+    function updateNumpadSlots(state = 'normal') {
+      const slots = document.querySelectorAll('.num-slot');
+      slots.forEach((slot, idx) => {
+        slot.textContent = numpadInput[idx] || '';
+        slot.className = 'num-slot w-12 h-14 rounded-xl border-2 flex items-center justify-center text-2xl font-mono-num font-bold transition';
+        if (state === 'correct') {
+          slot.classList.add('border-emerald-500', 'bg-emerald-100', 'text-emerald-900');
+        } else if (state === 'wrong') {
+          slot.classList.add('border-rose-500', 'bg-rose-100', 'text-rose-900');
+        } else if (numpadInput[idx]) {
+          slot.classList.add('border-emerald-500', 'bg-white', 'text-gray-900');
+        } else {
+          slot.classList.add('border-gray-300', 'bg-gray-50', 'text-gray-800');
+        }
+      });
+    }
+
+    function pressNumpad(digit) {
+      if (numpadLocked || numpadInput.length >= 4) return;
+      numpadInput += digit;
+      updateNumpadSlots();
+
+      if (numpadInput.length === 4) {
+        checkNumpadAnswer();
+      }
+    }
+
+    function backspaceNumpad() {
+      if (numpadLocked || numpadInput.length === 0) return;
+      numpadInput = numpadInput.slice(0, -1);
+      updateNumpadSlots();
+    }
+
+    function checkNumpadAnswer() {
+      numpadLocked = true;
+      const cow = deck[currentIndex];
+      const fbEl = document.getElementById('numpad-feedback');
+      fbEl.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900', 'bg-rose-100', 'text-rose-900');
+
+      if (numpadInput === cow.number) {
+        numpadStreak++;
+        document.getElementById('numpad-streak').textContent = numpadStreak;
+        updateNumpadSlots('correct');
+        fbEl.classList.add('bg-emerald-100', 'text-emerald-900');
+        fbEl.textContent = `🎉 ピンポーン！正解（${cow.number}）`;
+
+        const target = cows.find(c => c.id === cow.id);
+        if (target && target.status !== 'mastered') {
+          target.status = target.status === 'unlearned' ? 'learning' : 'mastered';
+          saveData();
+        }
+
+        setTimeout(() => nextCard(), 950);
+      } else {
+        numpadStreak = 0;
+        document.getElementById('numpad-streak').textContent = numpadStreak;
+        updateNumpadSlots('wrong');
+        const box = document.getElementById('numpad-display-box');
+        box.classList.add('animate-shake');
+        fbEl.classList.add('bg-rose-100', 'text-rose-900');
+        fbEl.textContent = `❌ 不正解（入力: ${numpadInput}）もう一度！`;
+
+        setTimeout(() => {
+          box.classList.remove('animate-shake');
+          numpadInput = '';
+          numpadLocked = false;
+          updateNumpadSlots();
+        }, 1100);
+      }
+    }
+
+    function skipNumpad() {
+      if (numpadLocked) return;
+      numpadLocked = true;
+      numpadStreak = 0;
+      document.getElementById('numpad-streak').textContent = 0;
+      const cow = deck[currentIndex];
+      numpadInput = cow.number;
+      updateNumpadSlots('correct');
+
+      const fbEl = document.getElementById('numpad-feedback');
+      fbEl.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900');
+      fbEl.classList.add('bg-rose-100', 'text-rose-900');
+      fbEl.textContent = `💡 正解は「${cow.number}」でした！`;
+
+      setTimeout(() => nextCard(), 1600);
+    }
+
+    // ==================== モードD: 名前入力テスト（4桁番号→牛の名前） ====================
+    function renderNameInput() {
+      nameInputLocked = false;
+      const cow = deck[currentIndex];
+      document.getElementById('nameinput-tag-num').textContent = cow.number;
+      document.getElementById('nameinput-memo-hint').textContent = cow.memo ? `ヒント: ${cow.memo}` : '';
+
+      const field = document.getElementById('nameinput-field');
+      field.value = '';
+      field.disabled = false;
+      field.className = 'w-full text-center text-xl font-extrabold px-4 py-3.5 rounded-2xl border-2 border-gray-300 focus:border-emerald-500 focus:outline-none bg-gray-50 focus:bg-white transition';
+
+      const fbEl = document.getElementById('nameinput-feedback');
+      fbEl.classList.add('hidden');
+
+      setTimeout(() => field.focus(), 50);
+    }
+
+    // ひらがな・カタカナ・全角半角スペースを正規化して比較
+    function normalizeCowName(str) {
+      return str
+        .trim()
+        .replace(/[\s ]+/g, '')
+        .replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+        .toLowerCase();
+    }
+
+    function submitNameInput(e) {
+      e.preventDefault();
+      if (nameInputLocked) return;
+
+      const field = document.getElementById('nameinput-field');
+      const rawVal = field.value.trim();
+      if (!rawVal) {
+        field.focus();
+        return;
+      }
+
+      nameInputLocked = true;
+      field.disabled = true;
+
+      const cow = deck[currentIndex];
+      const isCorrect = normalizeCowName(rawVal) === normalizeCowName(cow.name);
+
+      const fbEl = document.getElementById('nameinput-feedback');
+      fbEl.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900', 'bg-rose-100', 'text-rose-900');
+
+      if (isCorrect) {
+        nameInputStreak++;
+        document.getElementById('nameinput-streak').textContent = nameInputStreak;
+        field.classList.remove('border-gray-300', 'bg-gray-50');
+        field.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+        fbEl.classList.add('bg-emerald-100', 'text-emerald-900');
+        fbEl.textContent = `🎉 正解！ ${cow.number}番は「${cow.name}」です！`;
+
+        const target = cows.find(c => c.id === cow.id);
+        if (target && target.status !== 'mastered') {
+          target.status = target.status === 'unlearned' ? 'learning' : 'mastered';
+          saveData();
+        }
+
+        setTimeout(() => nextCard(), 1100);
+      } else {
+        nameInputStreak = 0;
+        document.getElementById('nameinput-streak').textContent = 0;
+        field.classList.remove('border-gray-300', 'bg-gray-50');
+        field.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900', 'animate-shake');
+        fbEl.classList.add('bg-rose-100', 'text-rose-900');
+        fbEl.textContent = `❌ 残念… 正解は「${cow.name}」でした`;
+
+        setTimeout(() => nextCard(), 1800);
+      }
+    }
+
+    function skipNameInput() {
+      if (nameInputLocked) return;
+      nameInputLocked = true;
+      nameInputStreak = 0;
+      document.getElementById('nameinput-streak').textContent = 0;
+
+      const cow = deck[currentIndex];
+      const field = document.getElementById('nameinput-field');
+      field.value = cow.name;
+      field.disabled = true;
+
+      const fbEl = document.getElementById('nameinput-feedback');
+      fbEl.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900');
+      fbEl.classList.add('bg-rose-100', 'text-rose-900');
+      fbEl.textContent = `💡 ${cow.number}番の牛は「${cow.name}」です！`;
+
+      setTimeout(() => nextCard(), 1700);
+    }
+
+    // ==================== 2. 牛リスト管理（追加・編集・削除・一括・CSV） ====================
+    function renderManageList() {
+      const container = document.getElementById('manage-cow-list');
+      const query = document.getElementById('manage-search').value.trim().toLowerCase();
+
+      const filtered = cows.filter(c =>
+        c.name.toLowerCase().includes(query) ||
+        c.number.includes(query) ||
+        (c.memo && c.memo.toLowerCase().includes(query))
+      );
+
+      document.getElementById('manage-list-count').textContent = cows.length;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="py-8 text-center text-xs text-gray-400">該当する牛が見つかりません</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(cow => {
+        const badge = getStatusBadgeInfo(cow.status);
+        return `
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="bg-amber-300 border-2 border-amber-500 text-gray-900 font-mono-num font-bold text-sm px-2.5 py-1 rounded-lg shrink-0">
+                ${cow.number}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-extrabold text-sm text-gray-800 truncate">${escapeHtml(cow.name)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badge.cls}">${badge.label}</span>
+                </div>
+                ${cow.memo ? `<div class="text-[11px] text-gray-400 truncate">${escapeHtml(cow.memo)}</div>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="startEditCow('${cow.id}')" class="p-2 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition" title="編集">
+                ✏️
+              </button>
+              <button onclick="deleteCow('${cow.id}')" class="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="削除">
+                🗑️
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveCowForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-cow-id').value;
+      const name = document.getElementById('input-cow-name').value.trim();
+      const numRaw = document.getElementById('input-cow-num').value.trim();
+      const memo = document.getElementById('input-cow-memo').value.trim();
+
+      // 全角数字を半角へ変換
+      const number = numRaw.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+
+      if (!name || !/^\d{4}$/.test(number)) {
+        alert('牛の名前と、半角4桁の数字を入力してください。');
+        return;
+      }
+
+      if (editId) {
+        const target = cows.find(c => c.id === editId);
+        if (target) {
+          target.name = name;
+          target.number = number;
+          target.memo = memo;
+          showToast(`✏️ 「${name}」の情報を更新しました`);
+        }
+      } else {
+        cows.unshift({
+          id: 'cow_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          number,
+          memo,
+          status: 'unlearned'
+        });
+        showToast(`🐮 「${name}（${number}）」を追加しました`);
+      }
+
+      saveData();
+      resetCowForm();
+      renderManageList();
+    }
+
+    function startEditCow(id) {
+      const cow = cows.find(c => c.id === id);
+      if (!cow) return;
+
+      document.getElementById('edit-cow-id').value = cow.id;
+      document.getElementById('input-cow-name').value = cow.name;
+      document.getElementById('input-cow-num').value = cow.number;
+      document.getElementById('input-cow-memo').value = cow.memo || '';
+
+      document.getElementById('form-title').innerHTML = '<span>✏️</span> 牛の情報を編集';
+      document.getElementById('save-cow-btn').textContent = '変更を保存する';
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetCowForm() {
+      document.getElementById('edit-cow-id').value = '';
+      document.getElementById('input-cow-name').value = '';
+      document.getElementById('input-cow-num').value = '';
+      document.getElementById('input-cow-memo').value = '';
+
+      document.getElementById('form-title').innerHTML = '<span>➕</span> 新しい牛を登録';
+      document.getElementById('save-cow-btn').textContent = 'リストに追加する';
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
+    }
+
+    function deleteCow(id) {
+      const cow = cows.find(c => c.id === id);
+      if (!cow) return;
+      if (!confirm(`「${cow.name}（${cow.number}）」をリストから削除しますか？`)) return;
+
+      cows = cows.filter(c => c.id !== id);
+      saveData();
+      renderManageList();
+      showToast(`🗑️ 「${cow.name}」を削除しました`);
+    }
+
+    function importBulkText() {
+      const text = document.getElementById('bulk-input-text').value;
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let addedCount = 0;
+
+      lines.forEach(line => {
+        // 全角数字を半角に変換
+        const normalized = line.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+        // 4桁の数字を抽出
+        const match = normalized.match(/(\d{4})/);
+        if (match) {
+          const number = match[1];
+          const parts = normalized.split(number);
+          const name = parts[0].replace(/[,，\t|｜:：]+$/g, '').trim();
+          const memo = (parts[1] || '').replace(/^[,，\t|｜:：]+/g, '').trim();
+
+          if (name) {
+            cows.unshift({
+              id: 'cow_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              name,
+              number,
+              memo,
+              status: 'unlearned'
+            });
+            addedCount++;
+          }
+        }
+      });
+
+      if (addedCount > 0) {
+        saveData();
+        renderManageList();
+        document.getElementById('bulk-input-text').value = '';
+        showToast(`✅ ${addedCount}頭の牛を一括登録しました！`);
+      } else {
+        alert('登録できるデータが見つかりませんでした。「名前 4桁番号」の形式で入力してください。');
+      }
+    }
+
+    // ==================== CSV エクスポート・インポート ====================
+    function exportCSV() {
+      const header = '名前,4桁番号,メモ,習得状況\n';
+      const rows = cows.map(c => {
+        const name = `"${(c.name || '').replace(/"/g, '""')}"`;
+        const num = `"${c.number}"`;
+        const memo = `"${(c.memo || '').replace(/"/g, '""')}"`;
+        const status = `"${c.status || 'unlearned'}"`;
+        return `${name},${num},${memo},${status}`;
+      }).join('\n');
+
+      const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+      const blob = new Blob([bom, header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ushi-ban-data.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('⬇️ CSVファイルを保存しました');
+    }
+
+    function importCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const content = e.target.result;
+        const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const imported = [];
+
+        lines.forEach((line, idx) => {
+          // 1行目がヘッダーならスキップ
+          if (idx === 0 && (line.includes('名前') || line.includes('番号'))) return;
+
+          const cols = line.split(',').map(col => col.replace(/^"|"$/g, '').replace(/""/g, '"').trim());
+          if (cols.length >= 2) {
+            const name = cols[0];
+            const num = cols[1].replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+            const memo = cols[2] || '';
+            const status = ['unlearned', 'learning', 'mastered'].includes(cols[3]) ? cols[3] : 'unlearned';
+
+            if (name && /^\d{4}$/.test(num)) {
+              imported.push({
+                id: 'cow_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+                name,
+                number: num,
+                memo,
+                status
+              });
+            }
+          }
+        });
+
+        if (imported.length > 0) {
+          if (confirm(`${imported.length}頭のデータを読み込みます。現在のリストに上書きしますか？（キャンセルで追加）`)) {
+            cows = imported;
+          } else {
+            cows = [...imported, ...cows];
+          }
+          saveData();
+          renderManageList();
+          showToast(`⬆️ ${imported.length}頭のデータを読み込みました`);
+        } else {
+          alert('有効な牛データが見つかりませんでした。');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function resetToSampleData() {
+      if (!confirm('現在のデータを消去して、最初のサンプル10頭に戻しますか？')) return;
+      cows = JSON.parse(JSON.stringify(SAMPLE_COWS));
+      saveData();
+      renderManageList();
+      showToast('🔄 サンプルデータに初期化しました');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
